@@ -1,0 +1,6 @@
+# sdkconfig.defaults 只保存项目希望覆盖的默认选项。
+# 第一次运行 idf.py build/menuconfig 时，ESP-IDF 会用它生成本机 sdkconfig；
+# 已存在的 sdkconfig 不会被它强制覆盖，因此修改本文件后必要时需重新配置。
+
+# 保留 INFO 级别日志，便于初学者观察启动顺序和排查传感器接线。
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y

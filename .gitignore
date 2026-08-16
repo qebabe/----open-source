@@ -1,0 +1,20 @@
+# 本文件告诉 Git 哪些本地生成内容不应进入开源仓库。
+
+# ESP-IDF 编译输出和本机配置。sdkconfig.defaults 会提交，sdkconfig 不提交，
+# 这样不同电脑可以拥有自己的串口、Flash 等配置，而共享项目默认值。
+/build/
+/sdkconfig
+/sdkconfig.old
+/managed_components/
+
+# 系统和编辑器生成文件
+.DS_Store
+.clangd
+.vscode/
+.idea/
+
+# 芯片与模块原始资料不纳入工程代码版本管理
+/GY521mpu-6050资料/
+/*.pdf
+/*.png
+/*.jpg
