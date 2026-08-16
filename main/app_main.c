@@ -26,6 +26,11 @@ static const char *TAG = "digital_level_lesson";
 
 /**
  * @brief 屏幕任务启动后遇到致命错误时，保持对象生命期并显示错误码。
+ * @param screen_status 显示在圆内的短ASCII错误码。
+ * @param log_message 输出到串口的中文诊断信息。
+ *
+ * display对象位于app_main()栈中，UI任务会在整个运行期引用它。因此屏幕任务
+ * 启动后不能让app_main()返回，否则该栈对象失效，DMA回调可能访问无效内存。
  */
 static void stay_in_fatal_state(const char *screen_status, const char *log_message)
 {
@@ -37,8 +42,15 @@ static void stay_in_fatal_state(const char *screen_status, const char *log_messa
     }
 }
 
+/**
+ * @brief ESP-IDF应用入口，完成初始化、静止校准和100Hz测量循环。
+ *
+ * ESP-IDF已经在启动阶段完成芯片、Flash、堆和FreeRTOS初始化，随后由
+ * main_task调用本函数。它相当于传统C程序的main()，正常测量后不会返回。
+ */
 void app_main(void)
 {
+    /* 先打印集中配置的引脚，接线错误时无需翻源码就能从串口核对。 */
     ESP_LOGI(TAG, "ESP32-C3 电子水平仪教学版启动");
     ESP_LOGI(TAG, "I2C: SDA=GPIO%d, SCL=GPIO%d",
              BOARD_I2C_PIN_SDA, BOARD_I2C_PIN_SCL);
@@ -57,6 +69,7 @@ void app_main(void)
         return;
     }
 
+    /* app_main所在任务后续承担100Hz采样，提高优先级避免被逐像素UI长期抢占。 */
     vTaskPrioritySet(NULL, BOARD_SENSOR_TASK_PRIORITY);
     err = level_ui_start(&display);
     if (err != ESP_OK) {
@@ -64,6 +77,7 @@ void app_main(void)
         return;
     }
 
+    /* 初始化I2C总线前先更新屏幕，若随后卡住也能看出故障所在阶段。 */
     level_ui_show_startup_status("I2C");
     err = board_i2c_init();
     if (err != ESP_OK) {
@@ -78,6 +92,7 @@ void app_main(void)
         stay_in_fatal_state("ERR:I2C", "I2C 扫描失败");
     }
 
+    /* `{0}` 将设备句柄和三轴零偏全部置于已知状态，满足驱动初始化前提。 */
     level_ui_show_startup_status("MPU");
     mpu6050_handle_t mpu6050 = {0};
     err = mpu6050_init(&mpu6050,
@@ -114,28 +129,37 @@ void app_main(void)
         vTaskDelay(pdMS_TO_TICKS(2000));
     }
 
+    /* 滤波器状态由应用持有，不在算法模块中隐藏全局单例。 */
     level_estimator_t estimator = {0};
     level_estimator_reset(&estimator);
 
+    /*
+     * 微秒计时用于计算真实积分时间；绝对tick用于保持10ms周期不累计漂移；
+     * log_divider把100Hz数据摘要降低到约2Hz，避免串口格式化拖慢主循环。
+     */
     int64_t previous_sample_time_us = esp_timer_get_time();
     TickType_t previous_wake_time = xTaskGetTickCount();
     unsigned int log_divider = 0;
 
     while (true) {
+        /* 每轮创建并清零一帧样本，驱动成功后再把物理量写入其中。 */
         mpu6050_sample_t sample = {0};
         err = mpu6050_read_sample(&mpu6050, &sample);
         if (err == ESP_OK) {
+            /* 使用真实经过时间积分，而不是假定每次调度都恰好相隔10ms。 */
             int64_t current_sample_time_us = esp_timer_get_time();
             float delta_time_s =
                 (current_sample_time_us - previous_sample_time_us) / 1000000.0f;
             previous_sample_time_us = current_sample_time_us;
 
+            /* 算法模块只接收物理量；成功后再统一扣除外壳安装偏差。 */
             err = level_estimator_update(&estimator, &sample, delta_time_s);
             if (err == ESP_OK) {
                 float angle_deg = estimator.longitudinal_angle_deg -
                                   BOARD_LEVEL_INSTALLATION_OFFSET_DEG;
                 level_ui_update(angle_deg);
 
+                /* 50个100Hz样本输出一次日志，正常情况下约每0.5秒一条。 */
                 if (++log_divider >= 50) {
                     log_divider = 0;
                     ESP_LOGI(TAG, "角度=%+7.2f°，加速度模长=%.3fg",
@@ -143,6 +167,7 @@ void app_main(void)
                 }
             }
         } else {
+            /* 教学版保留简单错误路径；限频和自动恢复作为教学任务T06/T07。 */
             ESP_LOGE(TAG, "MPU6050 数据读取失败: %s", esp_err_to_name(err));
         }
 
