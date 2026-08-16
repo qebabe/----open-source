@@ -2,7 +2,7 @@
 
 /**
  * @file board_config.h
- * @brief 集中保存开发板引脚、总线速度和产品阈值。
+ * @brief 集中保存开发板引脚、总线速度和教学实验参数。
  *
  * 这是移植工程时最先修改的文件。驱动代码只引用这里的宏，不把 GPIO 数字
  * 散落在各个 .c 文件中。这样更换开发板或重新接线时，只需改一处。
@@ -36,7 +36,7 @@
 /* GY-521 的 AD0 保持低电平时，MPU6050 的七位 I2C 地址为 0x68。 */
 #define BOARD_MPU6050_I2C_ADDRESS   0x68
 
-/* I2C保持400kHz；LCD使用40MHz以支持接近25FPS的整屏动画。单位都是Hz。 */
+/* I2C 保持400kHz；LCD 使用40MHz缩短整屏分条传输时间。单位都是Hz。 */
 #define BOARD_I2C_FREQUENCY_HZ      400000
 #define BOARD_LCD_FREQUENCY_HZ      40000000
 

@@ -24,7 +24,7 @@
 #define MAX_VALID_DELTA_TIME_S        0.10f
 
 /**
- * @brief 将长轴倾角限制在本产品显示的-90°～+90°范围。
+ * @brief 将长轴倾角限制在本教学项目显示的-90°～+90°范围。
  * @param angle_deg 待限制的角度。
  * @return 范围内保持原值，越界时返回对应边界。
  */
