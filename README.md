@@ -127,3 +127,13 @@ arduino-cli compile --fqbn esp32:esp32:esp32c3 arduino/digital_level_arduino
 ## 许可证
 
 项目使用 [MIT License](LICENSE)。第三方芯片、开发框架和硬件名称归各自权利人所有。
+
+## 支持与关注
+
+如果这个项目和教程对你有帮助，欢迎通过下面的方式支持或关注作者。
+
+<p align="center">
+  <img src="docs/images/wechat-support-code.png" alt="微信赞赏码" width="40%">
+  &nbsp;&nbsp;
+  <img src="docs/images/douyin-profile-code.png" alt="抖音账号二维码" width="40%">
+</p>
